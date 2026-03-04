@@ -1,0 +1,83 @@
+// --- CONFIGURATION ---
+const XP_PER_GAME = 15; // How much XP they get per click
+const SAVE_KEY = "astros_dreamland_save";
+
+// --- STATE MANAGEMENT ---
+let userData = {
+    xp: 0,
+    level: 1,
+    recent: [],
+    pinned: []
+};
+
+// --- INITIALIZATION ---
+function init() {
+    loadData();
+    updateUI();
+    renderGameList(); // Optional: if you want to show all 700 at once
+}
+
+// Save to LocalStorage (so progress stays after refresh)
+function saveData() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(userData));
+}
+
+function loadData() {
+    const saved = localStorage.getItem(SAVE_KEY);
+    if (saved) {
+        userData = JSON.parse(saved);
+    }
+}
+
+// --- XP & LEVELING LOGIC ---
+function addXP(amount) {
+    userData.xp += amount;
+    
+    // Level Up Formula: XP needed = Level * 100
+    let nextLevelThreshold = userData.level * 100;
+    
+    if (userData.xp >= nextLevelThreshold) {
+        userData.xp -= nextLevelThreshold;
+        userData.level++;
+        // Play a sound or show an alert here if you want!
+    }
+    
+    saveData();
+    updateUI();
+}
+
+function updateUI() {
+    const xpFill = document.getElementById('xpFill');
+    const xpText = document.getElementById('xpText');
+    const levelText = document.getElementById('levelText');
+    
+    let nextLevelThreshold = userData.level * 100;
+    let percent = (userData.xp / nextLevelThreshold) * 100;
+
+    xpFill.style.width = percent + '%';
+    xpText.innerText = `${userData.xp} / ${nextLevelThreshold} XP`;
+    levelText.innerText = `Level ${userData.level}`;
+    
+    // Update the PFP (Dandy's World Astro Render)
+    document.getElementById('levelPfp').src = "https://static.wikia.nocookie.net/dandys-world-robloxhorror/images/9/92/Astro_Render.png";
+}
+
+// --- GAME LAUNCHER ---
+function launchGame(gameId) {
+    // 1. Add XP for playing
+    addXP(XP_PER_GAME);
+
+    // 2. Add to Recently Played (Max 5)
+    userData.recent = [gameId, ...userData.recent.filter(g => g !== gameId)].slice(0, 5);
+    saveData();
+
+    // 3. Launch Logic
+    // NOTE: This assumes your game files are in a folder named /games/
+    const gameUrl = `https://your-website-url.com/games/${gameId}/index.html`;
+    
+    // Open in a new tab or an iframe
+    window.open(gameUrl, '_blank');
+}
+
+// Initialize on load
+window.onload = init;
